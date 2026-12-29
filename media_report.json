@@ -1,0 +1,49 @@
+{
+  "stills": [
+    {
+      "bytes": 1789036,
+      "file": "01_overview.png",
+      "frame": 1,
+      "sha256": "58efa91d80fdf9b4cf9ec375c2c4a249fd3de47ccc5e1b3c00ffa6dc2feded1d"
+    },
+    {
+      "bytes": 2069371,
+      "file": "02_roller_bank.png",
+      "frame": 1,
+      "sha256": "21eaa7b32b8aece3df4f9e2df78dfe31fedf62a801149bf33b32121e1d33e236"
+    },
+    {
+      "bytes": 1931894,
+      "file": "03_drive_sprocket.png",
+      "frame": 1,
+      "sha256": "ce43343a81a4090bb488ec8a8262bde20a7245fc336ffd5fd96f334b84ef36f6"
+    },
+    {
+      "bytes": 1948488,
+      "file": "04_belt_axis.png",
+      "frame": 40,
+      "sha256": "cd8731ee92e69b610ce2c3cc38e0aeefd96a00993512a3f28c2e4dd16c8203f8"
+    },
+    {
+      "bytes": 1887043,
+      "file": "05_guard_panel.png",
+      "frame": 1,
+      "sha256": "38ed66a48255c99649d23fb53af0fa6c8f7c7bfbc8e61eb73220cbf6437f35e0"
+    }
+  ],
+  "video": {
+    "format": {
+      "duration": "3.000000",
+      "size": "145264"
+    },
+    "streams": [
+      {
+        "codec_name": "h264",
+        "height": 720,
+        "nb_frames": "72",
+        "r_frame_rate": "24/1",
+        "width": 1280
+      }
+    ]
+  }
+}

@@ -11,9 +11,15 @@ from pathlib import Path
 import hashlib
 import json
 import math
+import shutil
+import subprocess
 import sys
 
 import bpy
+import numpy as np
+
+FFMPEG = "/usr/local/bin/ffmpeg"
+FFPROBE = "/usr/local/bin/ffprobe"
 
 
 ROOT = Path(__file__).resolve().parent
@@ -24,6 +30,7 @@ LICENSE = ROOT / "LICENSE.txt"
 SCREENSHOTS = ROOT / "screenshots"
 VIDEO = ROOT / "assembly_params_GT.mp4"
 LOG = ROOT / "verify.log"
+FRAMES = ROOT / "_verify_frames"
 
 RESULTS = []
 
@@ -55,6 +62,59 @@ def mesh_stats(obj):
     }
     evaluated.to_mesh_clear()
     return stats
+
+
+def mesh_size(obj):
+    dg = bpy.context.view_layer.depsgraph
+    dg.update()
+    evaluated = obj.evaluated_get(dg)
+    mesh = evaluated.to_mesh()
+    if not len(mesh.vertices):
+        evaluated.to_mesh_clear()
+        return (0.0, 0.0, 0.0)
+    coords = np.array([tuple(v.co) for v in mesh.vertices], dtype=np.float64)
+    low = coords.min(axis=0)
+    high = coords.max(axis=0)
+    evaluated.to_mesh_clear()
+    return tuple(float(v) for v in (high - low))
+
+
+def load_luma(path):
+    image = bpy.data.images.load(str(path), check_existing=False)
+    try:
+        width, height = image.size
+        buffer = np.empty(width * height * 4, dtype=np.float32)
+        image.pixels.foreach_get(buffer)
+        rgba = buffer.reshape(height, width, 4)
+        return 0.2126 * rgba[:, :, 0] + 0.7152 * rgba[:, :, 1] + 0.0722 * rgba[:, :, 2]
+    finally:
+        bpy.data.images.remove(image)
+
+
+def probe_video():
+    result = subprocess.run(
+        [FFPROBE, "-v", "error", "-show_entries",
+         "format=duration,size:stream=codec_name,width,height,r_frame_rate,nb_frames",
+         "-of", "json", str(VIDEO)],
+        capture_output=True, text=True, check=False,
+    )
+    if result.returncode != 0:
+        return {}
+    return json.loads(result.stdout or "{}")
+
+
+def extract_frames(indices):
+    if FRAMES.exists():
+        shutil.rmtree(FRAMES)
+    FRAMES.mkdir(parents=True)
+    expression = "+".join(f"eq(n\\,{index})" for index in indices)
+    subprocess.run(
+        [FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-i", str(VIDEO),
+         "-vf", f"select='{expression}'", "-fps_mode", "passthrough",
+         str(FRAMES / "f_%02d.png")],
+        check=False,
+    )
+    return sorted(FRAMES.glob("f_*.png"))
 
 
 def check_files_and_hash():
@@ -172,47 +232,124 @@ def check_parameters():
         and after["array_count"] == 7
     )
     record("parameter_changes_measurable", changed, f"before={before}; after={after}")
-    before_stats = mesh_stats(bpy.data.objects["GT_Tooth_Profile"])
-    tree = bpy.data.objects["GT_Tooth_Profile"].modifiers["Parametric_Part"].node_group
-    sockets = {socket.name: socket for socket in tree.interface.items_tree}
+    profile = bpy.data.objects["GT_Tooth_Profile"]
+    modifier = profile.modifiers["Parametric_Part"]
+    tree = modifier.node_group
+    sockets = {
+        item.name: item for item in tree.interface.items_tree
+        if getattr(item, "in_out", "") == "INPUT" and item.item_type == "SOCKET"
+    }
+
+    def set_socket(name, value):
+        modifier.properties.inputs[sockets[name].identifier]["value"] = value
+        profile.update_tag()
+        bpy.context.view_layer.update()
+
+    before_stats = mesh_stats(profile)
+    before_size = mesh_size(profile)
     if "Scale" in sockets:
-        sockets["Scale"].default_value = (1.4, 1.4, 1.4)
-    bpy.context.view_layer.update()
-    after_stats = mesh_stats(bpy.data.objects["GT_Tooth_Profile"])
-    record("gn_parameter_editable", after_stats["vertices"] >= before_stats["vertices"], f"before={before_stats}; after={after_stats}")
+        set_socket("Scale", (1.45, 1.45, 1.45))
+    after_stats = mesh_stats(profile)
+    after_size = mesh_size(profile)
+    delta = max(abs(a - b) for a, b in zip(after_size, before_size))
+    if "Scale" in sockets:
+        set_socket("Scale", (1.0, 1.0, 1.0))
+    record(
+        "gn_parameter_editable",
+        delta > 0.05 and after_stats["polygons"] > 0,
+        f"before={before_stats} size={tuple(round(v, 3) for v in before_size)}; "
+        f"after={after_stats} size={tuple(round(v, 3) for v in after_size)}; max_size_delta={delta:.3f}",
+    )
 
 
 def check_screenshots():
-    paths = sorted(SCREENSHOTS.glob("*.png")) if SCREENSHOTS.is_dir() else []
+    paths = sorted(p for p in SCREENSHOTS.glob("*.png") if p.is_file()) if SCREENSHOTS.is_dir() else []
     valid = []
+    lumas = {}
     for path in paths:
         try:
-            image = bpy.data.images.load(str(path), check_existing=True)
-            image.reload()
-            if image.size[0] >= 960 and image.size[1] >= 540:
-                channels = image.channels
-                pixels = list(image.pixels)
-                channel_count = len(pixels) // (image.size[0] * image.size[1])
-                means = []
-                variances = []
-                for channel in range(channel_count):
-                    values = pixels[channel::channel_count]
-                    mean = sum(values) / len(values)
-                    variance = sum((value - mean) ** 2 for value in values) / len(values)
-                    means.append(mean)
-                    variances.append(variance)
-                stddev = sum(variance ** 0.5 for variance in variances) / channel_count
-                if stddev > 0.008:
-                    valid.append((path.name, image.size[0], image.size[1], round(stddev, 6)))
-            bpy.data.images.remove(image)
-        except Exception:
-            pass
-    record("screenshots_nonblank", 2 <= len(valid) <= 5, f"screenshots={valid}")
-    if VIDEO.is_file():
-        size = VIDEO.stat().st_size
-        record("animation_video_present", size > 100000, f"size_bytes={size}")
-    else:
+            luma = load_luma(path)
+        except Exception as exc:  # pragma: no cover
+            print(f"WARN: cannot read {path.name}: {exc}")
+            continue
+        height, width = luma.shape
+        mean = float(luma.mean())
+        stddev = float(luma.std())
+        exposed = 0.20 <= mean <= 0.90
+        contrasted = stddev >= 0.12
+        entry = {
+            "file": path.name,
+            "size": f"{width}x{height}",
+            "mean_luma": round(mean, 3),
+            "std_luma": round(stddev, 3),
+            "ok": bool(width >= 1280 and height >= 720 and exposed and contrasted),
+        }
+        if entry["ok"]:
+            valid.append(entry)
+            lumas[path.name] = luma
+        record(f"screenshot_{path.name}", entry["ok"],
+               f"{entry['size']} mean={mean:.3f} std={stddev:.3f} bytes={path.stat().st_size}")
+    record("screenshots_nonblank", 2 <= len(valid) <= 6, f"screenshots={valid}")
+
+    pairs = {}
+    names = sorted(lumas)
+    for first in range(len(names)):
+        for second in range(first + 1, len(names)):
+            a, b = lumas[names[first]], lumas[names[second]]
+            if a.shape != b.shape:
+                pairs[f"{names[first]}~{names[second]}"] = 1.0
+                continue
+            pairs[f"{names[first]}~{names[second]}"] = float(np.abs(a - b).mean())
+    weakest = min(pairs.values()) if pairs else 0.0
+    record(
+        "screenshots_distinct",
+        bool(pairs) and weakest >= 0.01,
+        f"pairs={len(pairs)} min_pair_mean_abs_diff={weakest:.4f}",
+    )
+
+    if not VIDEO.is_file():
         record("animation_video_present", False, "assembly_params_GT.mp4 missing")
+        record("video_metadata", False, "video missing")
+        record("video_motion", False, "video missing")
+        return
+    record("animation_video_present", VIDEO.stat().st_size > 100000,
+           f"size_bytes={VIDEO.stat().st_size}")
+
+    info = probe_video()
+    stream = (info.get("streams") or [{}])[0]
+    duration = float((info.get("format") or {}).get("duration") or 0.0)
+    fps_text = stream.get("r_frame_rate", "0/1")
+    try:
+        numerator, denominator = fps_text.split("/")
+        fps = float(numerator) / float(denominator or 1)
+    except ValueError:
+        fps = 0.0
+    record(
+        "video_metadata",
+        duration >= 2.0 and stream.get("width", 0) >= 1280 and 23.0 <= fps <= 25.0
+        and stream.get("codec_name") == "h264",
+        f"codec={stream.get('codec_name')} {stream.get('width')}x{stream.get('height')} "
+        f"fps={fps:.2f} frames={stream.get('nb_frames')} duration={duration:.2f}s",
+    )
+
+    frames = extract_frames([0, 24, 71])
+    if len(frames) >= 2:
+        first = load_luma(frames[0])
+        middle = load_luma(frames[len(frames) // 2]) if len(frames) > 2 else first
+        last = load_luma(frames[-1])
+        end_diff = float(np.abs(first - last).mean()) if first.shape == last.shape else 1.0
+        mid_diff = float(np.abs(first - middle).mean()) if first.shape == middle.shape else 1.0
+        brightness = float(min(first.mean(), middle.mean(), last.mean()))
+        record(
+            "video_motion",
+            min(end_diff, mid_diff) >= 0.004 and brightness >= 0.05,
+            f"frames={len(frames)} first_last={end_diff:.4f} first_mid={mid_diff:.4f} "
+            f"min_mean_luma={brightness:.3f}",
+        )
+    else:
+        record("video_motion", False, f"extracted_frames={len(frames)}")
+    if FRAMES.exists():
+        shutil.rmtree(FRAMES)
 
 
 def check_license_and_report():

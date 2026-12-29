@@ -1,0 +1,29 @@
+PASS: file_package | required files missing=[]
+PASS: sha256_blend | 2990dc566afeea48b702d59269ffc72db194f7db81c937695254face4f268825
+PASS: asset_files | asset_count=2
+PASS: blend_headless_open | /opt/projects/ClawHunt/orders/23946/assembly_params_GT.blend
+PASS: no_missing_external_resources | unresolved=[]
+PASS: texture_loadable | images=[('panel_checker', '//assets/panel_checker.png', True)]
+PASS: materials_present | materials=['GT_Accent', 'GT_Panel', 'GT_Steel', 'GT_Studio_Floor']
+PASS: core_objects | missing=[]
+PASS: modifiers_native | modifiers={'GT_Assembly_Instances': [('Assembly_Repeat', 'NODES')], 'GT_Drive_Bracket': [('Edge_Bevel', 'BEVEL')], 'GT_Drive_Motor': [('Edge_Bevel', 'BEVEL')], 'GT_Drive_Motor_Box': [('Edge_Bevel', 'BEVEL')], 'GT_Frame': [('Edge_Bevel', 'BEVEL'), ('Frame_Array', 'ARRAY')], 'GT_Leg_0_L': [('Edge_Bevel', 'BEVEL')], 'GT_Leg_0_R': [('Edge_Bevel', 'BEVEL')], 'GT_Leg_1_L': [('Edge_Bevel', 'BEVEL')], 'GT_Leg_1_R': [('Edge_Bevel', 'BEVEL')], 'GT_Leg_2_L': [('Edge_Bevel', 'BEVEL')], 'GT_Leg_2_R': [('Edge_Bevel', 'BEVEL')], 'GT_Nameplate': [('Edge_Bevel', 'BEVEL')], 'GT_Package': [('Edge_Bevel', 'BEVEL')], 'GT_Panel': [('Panel_Solidify', 'SOLIDIFY'), ('Panel_Holes', 'BOOLEAN')], 'GT_Panel_Pattern': [('Edge_Bevel', 'BEVEL'), ('Pattern_Array', 'ARRAY')], 'GT_Panel_Post': [('Edge_Bevel', 'BEVEL')], 'GT_Panel_Post.001': [('Edge_Bevel', 'BEVEL')], 'GT_Rail_Left': [('Edge_Bevel', 'BEVEL')], 'GT_Rail_Right': [('Edge_Bevel', 'BEVEL')], 'GT_Tooth_Profile': [('Parametric_Part', 'NODES')]}
+PASS: constraints_native | constraints={'GT_Constrained_Linkage': ['COPY_LOCATION', 'DAMPED_TRACK'], 'GT_Rig_Control': ['COPY_LOCATION', 'DAMPED_TRACK']}
+PASS: rig_native | bones=['Root', 'Jig_00', 'Jig_01', 'Jig_02', 'Jig_03', 'Jig_04']
+PASS: animation_native | animated=['ASSEMBLY_Controller', 'GT_Package', 'GT_Rig', 'GT_Tooth_Profile']
+PASS: drivers_native | drivers={'GT_Assembly_Instances': [('rotation_euler', 'radians(value)'), ('scale', 'value / 64.0'), ('scale', 'value / 120.0')], 'GT_Frame': [('modifiers["Frame_Array"].count', 'max(2, int(count) - 2)')]}
+PASS: assembly_geometry | geometry={'vertices': 576, 'edges': 864, 'polygons': 312}
+PASS: parameter_changes_measurable | before={'rotation_z': 0.523599, 'scale_x': 1.0, 'scale_y': 1.0, 'array_count': 4}; after={'rotation_z': 1.047198, 'scale_x': 2.0, 'scale_y': 2.0, 'array_count': 7}
+PASS: gn_parameter_editable | before={'vertices': 72, 'edges': 108, 'polygons': 37} size=(0.438, 0.06, 0.438); after={'vertices': 72, 'edges': 108, 'polygons': 37} size=(0.636, 0.06, 0.636); max_size_delta=0.197
+PASS: screenshot_01_overview.png | 1920x1080 mean=0.501 std=0.234 bytes=1789036
+PASS: screenshot_02_roller_bank.png | 1920x1080 mean=0.607 std=0.177 bytes=2069371
+PASS: screenshot_03_drive_sprocket.png | 1920x1080 mean=0.529 std=0.230 bytes=1931894
+PASS: screenshot_04_belt_axis.png | 1920x1080 mean=0.512 std=0.227 bytes=1948488
+PASS: screenshot_05_guard_panel.png | 1920x1080 mean=0.576 std=0.247 bytes=1887043
+PASS: screenshots_nonblank | screenshots=[{'file': '01_overview.png', 'size': '1920x1080', 'mean_luma': 0.501, 'std_luma': 0.234, 'ok': True}, {'file': '02_roller_bank.png', 'size': '1920x1080', 'mean_luma': 0.607, 'std_luma': 0.177, 'ok': True}, {'file': '03_drive_sprocket.png', 'size': '1920x1080', 'mean_luma': 0.529, 'std_luma': 0.23, 'ok': True}, {'file': '04_belt_axis.png', 'size': '1920x1080', 'mean_luma': 0.512, 'std_luma': 0.227, 'ok': True}, {'file': '05_guard_panel.png', 'size': '1920x1080', 'mean_luma': 0.576, 'std_luma': 0.247, 'ok': True}]
+PASS: screenshots_distinct | pairs=10 min_pair_mean_abs_diff=0.1632
+PASS: animation_video_present | size_bytes=145264
+PASS: video_metadata | codec=h264 1280x720 fps=24.00 frames=72 duration=3.00s
+PASS: video_motion | frames=3 first_last=0.0064 first_mid=0.0056 min_mean_luma=0.497
+PASS: source_license | missing_phrases=[]
+PASS: acceptance_mapping | missing_mapping=[]
+PASS: independence | must state independence from order 23945
