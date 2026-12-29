@@ -1,0 +1,23 @@
+{
+  "animation": "72-frame controller load, assembly rotation, and rig motion",
+  "created_with_blender": "5.3.1",
+  "independent_of_order": 23945,
+  "materials": [
+    "GT_Accent",
+    "GT_Panel",
+    "GT_Steel"
+  ],
+  "native_structures": [
+    "Geometry Nodes",
+    "Modifiers",
+    "Armature",
+    "Constraints",
+    "Drivers",
+    "Animation"
+  ],
+  "order": 23946,
+  "project": "Assembly parameter system GT",
+  "textures": [
+    "panel_checker"
+  ]
+}
